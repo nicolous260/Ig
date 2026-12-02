@@ -41,7 +41,27 @@ PORT = int(os.environ.get("IG_PORT", "8080"))
 MEDIA.mkdir(parents=True, exist_ok=True)
 
 IG_RE = re.compile(
-    r"^https?://(www\.)?instagram\.com/(p|reel|reels|tv|stories)/[^\s]+$", re.I)
+    r"^https?://(www\.|m\.)?instagram\.com/([^/\s]+/)*(p|reel|reels|tv|stories)/[^\s]+$",
+    re.I)
+
+
+def resolve_share(u):
+    """instagram.com/share/... links redirect to the real post; follow once."""
+    if "/share/" not in u:
+        return u
+    try:
+        import urllib.request
+        req = urllib.request.Request(
+            u, headers={"User-Agent": "Mozilla/5.0 (Linux; Android 13) "
+                                      "AppleWebKit/537.36 Chrome/120 Mobile"})
+        with urllib.request.urlopen(req, timeout=10) as r:
+            final = r.geturl()
+        if "instagram.com" in final and "/accounts/login" not in final \
+                and "/share/" not in final:
+            return final
+    except Exception:
+        pass
+    return u
 
 app = Flask(__name__)
 lock = threading.Lock()
@@ -178,6 +198,7 @@ def api_save():
         u = u.split("#")[0]
         if not IG_RE.match(u):
             return jsonify(error=f"Not an Instagram post/reel/story URL: {u}"), 400
+        u = resolve_share(u)
         jid = uuid.uuid4().hex[:8]
         jobs[jid] = {"status": "queued", "progress": 0, "url": u}
         threading.Thread(target=run_job, args=(jid, u), daemon=True).start()
@@ -392,6 +413,9 @@ function track(id){
   },800);
 }
 load();
+// Opened via share-to-app (or a bookmark): /?url=<instagram link> saves it straight away.
+const sharedUrl=new URLSearchParams(location.search).get('url');
+if(sharedUrl){$('#u').value=sharedUrl;history.replaceState(null,'','/');$('#f').requestSubmit();}
 </script></body></html>
 """
 

@@ -50,21 +50,50 @@ class _HomeState extends State<Home> {
   WebViewController? _ctl;
   bool _loading = true;
   String? _error;
+  String? _pendingUrl;
+
+  static const _share = MethodChannel('igserve/share');
+  static final _igRe = RegExp(r'https?://(www\.|m\.)?instagram\.com/\S+');
 
   @override
   void initState() {
     super.initState();
+    _share.setMethodCallHandler((call) async {
+      if (call.method == 'share') _onShare(call.arguments as String?);
+    });
     _boot();
+  }
+
+  String? _extract(String? text) {
+    if (text == null) return null;
+    final m = _igRe.firstMatch(text);
+    return m?.group(0);
+  }
+
+  // Called when the user shares an Instagram link to this app.
+  void _onShare(String? text) {
+    final url = _extract(text);
+    if (url == null) return;
+    if (_server == null || _server!.isEmpty) {
+      _pendingUrl = url;
+    } else {
+      _load(url);
+    }
   }
 
   Future<void> _boot() async {
     final p = await SharedPreferences.getInstance();
     _server = p.getString('server');
     _password = p.getString('pw') ?? '';
+    try {
+      _pendingUrl = _extract(await _share.invokeMethod<String>('initial'));
+    } catch (_) {}
     if (_server == null || _server!.isEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _settings());
     } else {
-      _load();
+      final u = _pendingUrl;
+      _pendingUrl = null;
+      _load(u);
     }
   }
 
@@ -78,8 +107,11 @@ class _HomeState extends State<Home> {
     return s;
   }
 
-  void _load() {
+  void _load([String? saveUrl]) {
     final server = _server!;
+    final start = saveUrl == null
+        ? server
+        : '$server/?url=${Uri.encodeComponent(saveUrl)}';
     final host = Uri.parse(server).host;
     final ctl = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
@@ -128,7 +160,7 @@ class _HomeState extends State<Home> {
           return NavigationDecision.navigate;
         },
       ))
-      ..loadRequest(Uri.parse(server));
+      ..loadRequest(Uri.parse(start));
     setState(() {
       _ctl = ctl;
       _error = null;
@@ -179,7 +211,9 @@ class _HomeState extends State<Home> {
       _password = pwC.text;
       await p.setString('server', _server!);
       await p.setString('pw', _password);
-      _load();
+      final u = _pendingUrl;
+      _pendingUrl = null;
+      _load(u);
     } else if (firstRun) {
       _settings();
     }
