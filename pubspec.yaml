@@ -1,0 +1,17 @@
+name: igserve
+description: Android client for the IGSERVE Instagram media server.
+publish_to: "none"
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.3.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  webview_flutter: ^4.10.0
+  shared_preferences: ^2.3.0
+  url_launcher: ^6.3.0
+
+flutter:
+  uses-material-design: true
