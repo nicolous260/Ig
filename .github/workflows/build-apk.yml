@@ -8,6 +8,8 @@ on:
 jobs:
   apk:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -43,3 +45,12 @@ jobs:
         with:
           name: igserve-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Publish release (fixed download link)
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp build/app/outputs/flutter-apk/app-release.apk igserve.apk
+          gh release delete latest -y --cleanup-tag || true
+          gh release create latest igserve.apk --title "IGSERVE (latest build)" --notes "Latest build from main. Installs over the previous version." --target "${{ github.sha }}"
