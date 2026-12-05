@@ -8,12 +8,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
-const kBg = Color(0xFF0E0C11);
-const kPanel = Color(0xFF17141C);
-const kPanel2 = Color(0xFF221E29);
-const kLine = Color(0xFF2E2937);
-const kAccent = Color(0xFFFF3D8B);
-const kDim = Color(0xFF9A92A6);
+const kBg = Color(0xFF141415);
+const kPanel = Color(0xFF19191B);
+const kPanel2 = Color(0xFF232325);
+const kLine = Color(0x14EDEDED);
+const kAccent = Color(0xFFFF4F93);
+const kOnAccent = Color(0xFF1A0A12);
+const kDim = Color(0xFFA1A1A6);
+const kErr = Color(0xFFE5484D);
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -42,11 +44,11 @@ class IgServeApp extends StatelessWidget {
           filled: true,
           fillColor: kPanel,
           border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(8),
             borderSide: const BorderSide(color: kLine),
           ),
           enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(8),
             borderSide: const BorderSide(color: kLine),
           ),
         ),
@@ -78,16 +80,16 @@ Future<String?> testServer(String server, String password) async {
     final auth = basicAuth(password);
     if (auth != null) req.headers.set('Authorization', auth);
     final res = await req.close().timeout(const Duration(seconds: 8));
-    if (res.statusCode == 401) return 'Wrong password.';
-    if (res.statusCode != 200) return 'Server answered ${res.statusCode}.';
+    if (res.statusCode == 401) return 'Wrong password';
+    if (res.statusCode != 200) return 'Server answered ${res.statusCode}';
     final body = await res.transform(utf8.decoder).join();
     final j = jsonDecode(body);
     if (j is Map && j['app'] == 'igserve') return null;
-    return 'That address is not an IGSERVE server.';
+    return 'That address is not an IGSERVE server';
   } on TimeoutException {
-    return 'No answer. Is the server running?';
+    return 'No answer, is the server running?';
   } catch (e) {
-    return "Can't connect. Check the address and that the server is running.";
+    return "Can't connect, check the address and that the server is running";
   } finally {
     client.close(force: true);
   }
@@ -402,7 +404,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
           const Icon(Icons.cloud_off, size: 44, color: kDim),
           const SizedBox(height: 14),
           const Text("Can't reach your server",
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w500)),
           const SizedBox(height: 6),
           Text(_server ?? '',
               textAlign: TextAlign.center,
@@ -415,9 +417,10 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
           FilledButton(
             style: FilledButton.styleFrom(
                 backgroundColor: kAccent,
+                foregroundColor: kOnAccent,
                 minimumSize: const Size(160, 48),
                 shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14))),
+                    borderRadius: BorderRadius.circular(8))),
             onPressed: () => _load(),
             child: const Text('Try again'),
           ),
@@ -467,7 +470,7 @@ class _SetupViewState extends State<SetupView> {
   Future<void> _connect({bool force = false}) async {
     final server = normalizeUrl(_s.text);
     if (server.isEmpty) {
-      setState(() => _msg = 'Enter your server address.');
+      setState(() => _msg = 'Enter your server address');
       return;
     }
     setState(() {
@@ -498,11 +501,11 @@ class _SetupViewState extends State<SetupView> {
             children: [
               const Text('igserve',
                   style: TextStyle(
-                      fontFamily: 'serif',
-                      fontSize: 38,
-                      fontWeight: FontWeight.w700)),
+                      fontSize: 32,
+                      height: 1.15,
+                      fontWeight: FontWeight.w500)),
               const SizedBox(height: 6),
-              const Text('Connect to the server that saves your Instagram posts.',
+              const Text('Connect to the server that saves your Instagram posts',
                   style: TextStyle(color: kDim, fontSize: 15)),
               const SizedBox(height: 26),
               TextField(
@@ -525,25 +528,26 @@ class _SetupViewState extends State<SetupView> {
                 const SizedBox(height: 12),
                 Text(_msg!,
                     style: const TextStyle(
-                        color: Color(0xFFFF7A7A), fontSize: 14)),
+                        color: kErr, fontSize: 14)),
               ],
               const SizedBox(height: 18),
               FilledButton(
                 style: FilledButton.styleFrom(
                     backgroundColor: kAccent,
-                    minimumSize: const Size.fromHeight(52),
+                    foregroundColor: kOnAccent,
+                    minimumSize: const Size.fromHeight(48),
                     shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14))),
+                        borderRadius: BorderRadius.circular(8))),
                 onPressed: _busy ? null : () => _connect(),
                 child: _busy
                     ? const SizedBox(
                         width: 22,
                         height: 22,
                         child: CircularProgressIndicator(
-                            strokeWidth: 2.5, color: Colors.white))
+                            strokeWidth: 2.5, color: kOnAccent))
                     : const Text('Connect',
                         style: TextStyle(
-                            fontSize: 16, fontWeight: FontWeight.w700)),
+                            fontSize: 16, fontWeight: FontWeight.w600)),
               ),
               if (_msg != null && !_busy)
                 TextButton(
@@ -558,7 +562,7 @@ class _SetupViewState extends State<SetupView> {
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
                   color: kPanel,
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(12),
                   border: Border.all(color: kLine),
                 ),
                 child: const Text(
